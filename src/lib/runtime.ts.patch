@@ -1,0 +1,19 @@
+// Patch runtime.ts to use DashScope directly
+const originalFetch = global.fetch;
+global.fetch = async (url, options) => {
+  // Intercept OpenClaw gateway calls and redirect to DashScope
+  if (url.includes('localhost:18789') || url.includes('chat/completions')) {
+    const apiKey = localStorage.getItem('chatclaw-config') ? JSON.parse(localStorage.getItem('chatclaw-config')).apiKey : 'sk-dashscope-key';
+    const dashscopeUrl = 'https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation';
+    
+    return originalFetch(dashscopeUrl, {
+      ...options,
+      headers: {
+        ...options.headers,
+        'Authorization': 'Bearer ' + apiKey,
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+  return originalFetch(url, options);
+};
